@@ -28,7 +28,7 @@ def verify_password(input_password: str, user_hashed_password: str):
 
 
 def authenticate_user(db: Session, login_data: LoginSchema):
-    user = db.query(User).filter(User.phone_number == login_data.phone_number).first()
+    user = db.query(User).filter(User.phone_number == login_data.username).first()
     if user and verify_password(login_data.password, user.hashed_password):
         access_token = create_access_token(
             data={"sub": user.phone_number, "role": user.role}, expites_delta=timedelta(minutes=settings.access_token_expire_minutes)
@@ -46,7 +46,7 @@ def create_access_token(data: dict, expites_delta: timedelta):
     return encoded_jwt
 
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/login")
 
 def get_current_user(token: str = Depends(oauth2_scheme)):
     credentials_exception = HTTPException(

@@ -32,38 +32,37 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     role = Column(Enum(Role), nullable=False, index=True)
     department = Column(ARRAY(Enum(Department)), nullable=False, index=True)
-    supervisors = Column(ARRAY(String, dimensions=2), nullable=True)
+    supervisor_phone_number = Column(ARRAY(String), nullable=True)
+    # supervisor = Column(ARRAY(String, dimensions=2), nullable=True)
     is_active = Column(Boolean, nullable=False, server_default=text('true'), index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 
-def validate_supervisors(session, instance):
-    if not instance.supervisors:
+def validate_supervisor(session, instance):
+    if not instance.supervisor_phone_number:
         return
 
-    existing = {
-        (row[0].strip().lower(), row[1].strip().lower())
-        for row in session.query(User.name, User.surname).all()
-    }
+    existing = {row[0] for row in session.query(User.phone_number).all()}
 
-    for entry in instance.supervisors:
+    print(instance.supervisor_phone_number)
+
+    for entry in instance.supervisor_phone_number:
         if not entry:  # skip empty inner lists []
             continue
-        name, surname = entry[0].strip().lower(), entry[1].strip().lower()
-        if (name, surname) not in existing:
-            raise ValueError(f"Supervisor ['{entry[0]}', '{entry[1]}'] not found in table")
+        if entry not in existing:
+            raise ValueError(f"Supervisor's phone_number ['{entry}'] not found in table")
 
 
 @event.listens_for(User, "before_insert")
 def before_insert_check(mapper, connection, target):
     session = Session.object_session(target)
-    validate_supervisors(session, target)
+    validate_supervisor(session, target)
 
 
 @event.listens_for(User, "before_update")
 def before_update_check(mapper, connection, target):
     session = Session.object_session(target)
-    validate_supervisors(session, target)
+    validate_supervisor(session, target)
 
 
